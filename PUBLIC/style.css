@@ -1,0 +1,128 @@
+body{
+
+    font-family: Arial, sans-serif;
+    text-align:center;
+    background:#1b5e20;
+    margin:20px;
+
+}
+
+h1{
+
+    color:white;
+
+}
+
+h2{
+
+    color:white;
+
+}
+
+h3{
+
+    color:white;
+
+}
+
+#mesa{
+
+    width:300px;
+    margin:auto;
+    padding:20px;
+    border-radius:15px;
+    background:white;
+    box-shadow:0px 4px 10px rgba(0,0,0,0.4);
+
+}
+
+#carta-central{
+
+    width:120px;
+    height:180px;
+
+    margin:auto;
+
+    border-radius:15px;
+
+    border:3px solid black;
+
+    display:flex;
+
+    justify-content:center;
+
+    align-items:center;
+
+    font-size:60px;
+
+    font-weight:bold;
+
+    box-shadow:0px 4px 10px rgba(0,0,0,0.4);
+
+}
+
+#mano{
+
+    display:flex;
+
+    justify-content:center;
+
+    flex-wrap:wrap;
+
+    gap:10px;
+
+    margin-top:20px;
+
+}
+
+#mano button{
+
+    width:90px;
+
+    height:140px;
+
+    border-radius:12px;
+
+    border:2px solid black;
+
+    font-size:40px;
+
+    font-weight:bold;
+
+    cursor:pointer;
+
+    transition:0.2s;
+
+}
+
+#mano button:hover{
+
+    transform:scale(1.1);
+
+}
+
+#robar{
+
+    margin-top:20px;
+
+    padding:12px 20px;
+
+    font-size:18px;
+
+    border:none;
+
+    border-radius:10px;
+
+    cursor:pointer;
+
+    background:white;
+
+    font-weight:bold;
+
+}
+
+#robar:hover{
+
+    transform:scale(1.05);
+
+}

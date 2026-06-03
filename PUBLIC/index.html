@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+    <title>UNO Online</title>
+
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <h1>UNO Online</h1>
+
+    <h2 id="estado">
+        Esperando jugadores...
+    </h2>
+
+    <div id="mesa">
+
+        <h2>Carta Central</h2>
+
+        <div id="carta-central">?</div>
+
+    </div>
+
+    <h2>Tus Cartas</h2>
+
+    <div id="mano"></div>
+
+    <button id="robar">
+        Robar Carta
+    </button>
+
+    <h3 id="contador">
+        Cartas restantes: --
+    </h3>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="script.js"></script>
+
+</body>
+
+</html>
