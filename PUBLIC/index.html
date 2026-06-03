@@ -11,6 +11,57 @@
 
 <body>
 
+<div id="menu">
+
+    <h1>🎮 UNO ONLINE</h1>
+
+    <input
+    id="nombreJugador"
+    placeholder="Tu nombre">
+
+    <br><br>
+
+    <button id="crearSala">
+        Crear Sala
+    </button>
+
+    <button id="unirseSala">
+        Unirse a Sala
+    </button>
+
+    <button id="btnCPU">
+        Jugar Contra CPU
+    </button>
+
+</div>
+
+<div
+id="pantallaSala"
+style="display:none;">
+
+    <h1 id="codigoSala">
+        Sala
+    </h1>
+
+    <h2 id="estadoSala">
+        Esperando jugador...
+    </h2>
+
+    <input
+    id="codigoIngresado"
+    placeholder="Código sala">
+
+    <button
+    id="entrarSala">
+    Entrar
+    </button>
+
+</div>
+
+<div
+id="juego"
+style="display:none;">
+
     <h1>UNO Online</h1>
 
     <h2 id="estado">
@@ -37,8 +88,10 @@
         Cartas restantes: --
     </h3>
 
-    <script src="/socket.io/socket.io.js"></script>
-    <script src="script.js"></script>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="script.js"></script>
 
 </body>
 

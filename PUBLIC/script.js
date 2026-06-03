@@ -1,5 +1,38 @@
 const socket = io();
 
+const menu =
+document.getElementById("menu");
+
+const pantallaSala =
+document.getElementById("pantallaSala");
+
+const juego =
+document.getElementById("juego");
+
+const crearSala =
+document.getElementById("crearSala");
+
+const unirseSala =
+document.getElementById("unirseSala");
+
+const btnCPU =
+document.getElementById("btnCPU");
+
+const codigoSala =
+document.getElementById("codigoSala");
+
+const estadoSala =
+document.getElementById("estadoSala");
+
+const entrarSala =
+document.getElementById("entrarSala");
+
+const nombreJugador =
+document.getElementById("nombreJugador");
+
+const codigoIngresado =
+document.getElementById("codigoIngresado");
+
 const estado =
 document.getElementById("estado");
 
@@ -16,14 +49,135 @@ const contador =
 document.getElementById("contador");
 
 let cartasJugador = [];
+let cartasCPU = [];
 let esMiTurno = false;
+let modoCPU = false;
+
+let mazoCPU = [];
+
+let cartaMesaCPU = null;
+
+crearSala.addEventListener(
+"click",
+()=>{
+
+    if(
+        nombreJugador.value.trim() === ""
+    ){
+
+        alert(
+        "Ingresa tu nombre"
+        );
+
+        return;
+
+    }
+
+    socket.emit(
+        "crearSala",
+        nombreJugador.value
+    );
+
+});
+
+unirseSala.addEventListener(
+"click",
+()=>{
+
+    if(
+        nombreJugador.value.trim() === ""
+    ){
+
+        alert(
+        "Ingresa tu nombre"
+        );
+
+        return;
+
+    }
+
+    menu.style.display =
+    "none";
+
+    pantallaSala.style.display =
+    "block";
+
+});
+
+entrarSala.addEventListener(
+"click",
+()=>{
+
+    socket.emit(
+        "unirseSala",
+        {
+            nombre:
+            nombreJugador.value,
+
+            codigo:
+            codigoIngresado.value
+            .toUpperCase()
+        }
+    );
+
+});
+
+btnCPU.addEventListener(
+"click",
+()=>{
+
+    menu.style.display =
+    "none";
+
+    juego.style.display =
+    "block";
+
+    iniciarModoCPU();
+
+});
+
+socket.on(
+"salaCreada",
+(codigo)=>{
+
+    menu.style.display =
+    "none";
+
+    pantallaSala.style.display =
+    "block";
+
+    codigoSala.innerHTML =
+    "Sala: " + codigo;
+
+});
+
+socket.on(
+"esperandoJugador",
+()=>{
+
+    estadoSala.innerHTML =
+    "Esperando jugador...";
+
+});
+
+socket.on(
+"iniciarJuego",
+()=>{
+
+    pantallaSala.style.display =
+    "none";
+
+    juego.style.display =
+    "block";
+
+});
 
 function obtenerColorCSS(color){
 
-    if(color === "Rojo") return "red";
-    if(color === "Azul") return "blue";
-    if(color === "Verde") return "green";
-    if(color === "Amarillo") return "gold";
+    if(color==="Rojo") return "red";
+    if(color==="Azul") return "blue";
+    if(color==="Verde") return "green";
+    if(color==="Amarillo") return "gold";
 
     return "white";
 
@@ -35,9 +189,12 @@ function mostrarCartaCentral(carta){
     carta.numero;
 
     cartaCentral.style.backgroundColor =
-    obtenerColorCSS(carta.color);
+    obtenerColorCSS(
+    carta.color
+    );
 
     cartaCentral.style.color =
+
     carta.color === "Amarillo"
     ? "black"
     : "white";
@@ -52,79 +209,104 @@ function mostrarCartas(){
     (carta,index)=>{
 
         const boton =
-        document.createElement("button");
+        document.createElement(
+        "button"
+        );
 
-        boton.innerHTML =
-        carta.numero;
+boton.innerHTML =
+carta.numero +
+"<br>" +
+carta.color;
 
         boton.style.backgroundColor =
-        obtenerColorCSS(carta.color);
+        obtenerColorCSS(
+        carta.color
+        );
 
-        boton.style.color =
-        carta.color === "Amarillo"
-        ? "black"
-        : "white";
-
-        boton.addEventListener(
-        "click",
+        boton.onclick =
         ()=>{
 
-            if(!esMiTurno){
-
-                alert(
-                "No es tu turno"
-                );
-
-                return;
-
-            }
-
-            const numeroMesa =
-            parseInt(
-                cartaCentral.innerHTML
-            );
-
-            const colorMesa =
-            cartaCentral.style.backgroundColor;
-
-            const colorCarta =
-            obtenerColorCSS(
-                carta.color
-            );
-
             if(
-                carta.numero !== numeroMesa &&
-                colorCarta !== colorMesa
+            !esMiTurno
             ){
-
-                alert(
-                "Debes jugar el mismo color o número"
-                );
-
                 return;
-
             }
+if(modoCPU){
 
+    if(
+
+        carta.color !==
+        cartaMesaCPU.color &&
+
+        carta.numero !==
+        cartaMesaCPU.numero
+
+    ){
+
+        alert(
+        "Debes jugar mismo color o número"
+        );
+
+        return;
+
+    }
+
+}
             cartasJugador.splice(
-                index,
-                1
-            );
+index,
+1
+);
 
-            socket.emit(
-                "jugarCarta",
-                {
-                    carta:carta,
-                    cartasRestantes:
-                    cartasJugador.length
-                }
-            );
+if(modoCPU){
 
-            mostrarCartas();
+    cartaMesaCPU =
+    carta;
 
-        });
+    mostrarCartaCentral(
+    cartaMesaCPU
+    );
+
+    if(
+        cartasJugador.length === 0
+    ){
+
+        alert(
+        "🏆 ¡GANASTE!"
+        );
+
+        return;
+
+    }
+contador.innerHTML =
+"Cartas restantes: "
++ mazoCPU.length;
+    esMiTurno = false;
+
+    estado.innerHTML =
+    "🤖 Turno CPU";
+
+    turnoCPU();
+
+}
+else{
+
+    socket.emit(
+    "jugarCarta",
+    {
+        carta:carta,
+        cartasRestantes:
+        cartasJugador.length
+    }
+    );
+
+}
+
+mostrarCartas();
+
+        };
 
         mano.appendChild(
-            boton
+        boton
         );
 
     });
@@ -135,18 +317,37 @@ botonRobar.addEventListener(
 "click",
 ()=>{
 
-    if(!esMiTurno){
+    if(modoCPU){
 
-        alert(
-        "No es tu turno"
-        );
+        if(
+            mazoCPU.length > 0
+        ){
+
+            cartasJugador.push(
+            mazoCPU.pop()
+            );
+
+            mostrarCartas();
+
+            contador.innerHTML =
+            "Cartas restantes: "
+            + mazoCPU.length;
+
+            esMiTurno = false;
+
+            estado.innerHTML =
+            "🤖 Turno CPU";
+
+            turnoCPU();
+
+        }
 
         return;
 
     }
 
     socket.emit(
-        "robarCarta"
+    "robarCarta"
     );
 
 });
@@ -156,7 +357,7 @@ socket.on(
 (carta)=>{
 
     cartasJugador.push(
-        carta
+    carta
     );
 
     mostrarCartas();
@@ -168,37 +369,39 @@ socket.on(
 (cantidad)=>{
 
     contador.innerHTML =
-    "Cartas restantes: " +
-    cantidad;
+    "Cartas restantes: "
+    + cantidad;
 
 });
 
 socket.on(
-"ganaste",
-()=>{
+"recibirCartas",
+(cartas)=>{
 
-    alert(
-    "🏆 ¡GANASTE!"
+    cartasJugador =
+    cartas;
+
+    mostrarCartas();
+
+});
+
+socket.on(
+"cartaCentral",
+(carta)=>{
+
+    mostrarCartaCentral(
+    carta
     );
 
 });
 
 socket.on(
-"perdiste",
-()=>{
+"actualizarCartaCentral",
+(carta)=>{
 
-    alert(
-    "😢 Has perdido"
+    mostrarCartaCentral(
+    carta
     );
-
-});
-
-socket.on(
-"partidaIniciada",
-()=>{
-
-    estado.innerHTML =
-    "🎮 Partida iniciada";
 
 });
 
@@ -225,42 +428,171 @@ socket.on(
 });
 
 socket.on(
-"movimientoInvalido",
+"partidaIniciada",
 ()=>{
 
-    alert(
-    "Movimiento inválido"
-    );
+    estado.innerHTML =
+    "🎮 Partida iniciada";
 
 });
+function crearMazoCPU(){
 
-socket.on(
-"cartaCentral",
-(carta)=>{
+    mazoCPU = [];
+
+    const colores = [
+        "Rojo",
+        "Azul",
+        "Verde",
+        "Amarillo"
+    ];
+
+    for(let color of colores){
+
+        for(
+            let numero = 0;
+            numero <= 9;
+            numero++
+        ){
+
+            mazoCPU.push({
+                color,
+                numero
+            });
+
+        }
+
+    }
+
+    mazoCPU.sort(
+        ()=>Math.random()-0.5
+    );
+
+}
+
+function iniciarModoCPU(){
+
+    modoCPU = true;
+
+    crearMazoCPU();
+
+    cartasJugador = [];
+    cartasCPU = [];
+
+    for(let i=0;i<7;i++){
+
+        cartasJugador.push(
+        mazoCPU.pop()
+        );
+
+        cartasCPU.push(
+        mazoCPU.pop()
+        );
+
+    }
+
+    cartaMesaCPU =
+    mazoCPU.pop();
 
     mostrarCartaCentral(
-        carta
+    cartaMesaCPU
     );
-
-});
-
-socket.on(
-"actualizarCartaCentral",
-(carta)=>{
-
-    mostrarCartaCentral(
-        carta
-    );
-
-});
-
-socket.on(
-"recibirCartas",
-(cartas)=>{
-
-    cartasJugador =
-    cartas;
 
     mostrarCartas();
 
-});
+    contador.innerHTML =
+    "Cartas restantes: "
+    + mazoCPU.length;
+
+    estado.innerHTML =
+    "🟢 Tu turno";
+
+    esMiTurno = true;
+
+}
+
+function turnoCPU(){
+
+    setTimeout(
+    ()=>{
+
+        let jugo = false;
+
+        for(
+            let i=0;
+            i<cartasCPU.length;
+            i++
+        ){
+
+            const carta =
+            cartasCPU[i];
+
+            if(
+
+                carta.color ===
+                cartaMesaCPU.color ||
+
+                carta.numero ===
+                cartaMesaCPU.numero
+
+            ){
+
+                cartaMesaCPU =
+                carta;
+
+                cartasCPU.splice(
+                i,
+                1
+                );
+
+                mostrarCartaCentral(
+                cartaMesaCPU
+                );
+
+                jugo = true;
+
+                break;
+
+            }
+
+        }
+
+        if(!jugo){
+
+            if(
+                mazoCPU.length > 0
+            ){
+
+                cartasCPU.push(
+                mazoCPU.pop()
+                );
+
+            }
+
+        }
+
+        contador.innerHTML =
+        "Cartas restantes: "
+        + mazoCPU.length;
+
+        if(
+            cartasCPU.length === 0
+        ){
+
+            alert(
+            "💀 La CPU ganó"
+            );
+
+            return;
+
+        }
+
+        esMiTurno = true;
+
+        estado.innerHTML =
+        "🟢 Tu turno";
+
+    },
+    1000
+    );
+
+}

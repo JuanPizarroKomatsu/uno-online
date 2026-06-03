@@ -6,6 +6,9 @@ const io = require("socket.io")(http);
 
 app.use(express.static("PUBLIC"));
 
+const PORT =
+process.env.PORT || 3000;
+
 const colores = [
     "Rojo",
     "Azul",
@@ -13,18 +16,43 @@ const colores = [
     "Amarillo"
 ];
 
-let mazo = [];
-let jugadores = [];
-let cartaCentral = null;
-let turnoActual = 0;
+let salas = {};
+
+function generarCodigo(){
+
+    const letras =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    return (
+        letras[
+        Math.floor(
+        Math.random()*26
+        )] +
+
+        letras[
+        Math.floor(
+        Math.random()*26
+        )] +
+
+        Math.floor(
+        100 +
+        Math.random()*900
+        )
+    );
+
+}
 
 function crearMazo(){
 
-    mazo = [];
+    let mazo = [];
 
     for(let color of colores){
 
-        for(let numero = 0; numero <= 9; numero++){
+        for(
+            let numero = 0;
+            numero <= 9;
+            numero++
+        ){
 
             mazo.push({
                 color,
@@ -35,213 +63,375 @@ function crearMazo(){
 
     }
 
-    mazo.sort(() => Math.random() - 0.5);
+    mazo.sort(
+        ()=>Math.random()-0.5
+    );
+
+    return mazo;
 
 }
 
-function jugadaValida(carta){
+function jugadaValida(
+    carta,
+    cartaCentral
+){
 
     return (
-        carta.color === cartaCentral.color ||
-        carta.numero === cartaCentral.numero
+
+        carta.color ===
+        cartaCentral.color ||
+
+        carta.numero ===
+        cartaCentral.numero
+
     );
 
 }
 
-function actualizarContador(){
+io.on(
+"connection",
+(socket)=>{
 
-    io.emit(
-        "actualizarContador",
-        mazo.length
+    console.log(
+    "Conectado:",
+    socket.id
     );
 
-}
+    socket.on(
+    "crearSala",
+    (nombre)=>{
 
-io.on("connection",(socket)=>{
+        const codigo =
+        generarCodigo();
 
-    jugadores.push(socket);
+        salas[codigo] = {
 
-    if(jugadores.length === 2){
+            codigo:
+            codigo,
 
-        crearMazo();
+            jugadores:
+            [],
 
-        cartaCentral = mazo.pop();
+            mazo:
+            [],
 
-        jugadores.forEach((jugador,index)=>{
+            cartaCentral:
+            null,
 
-            const mano = mazo.splice(0,7);
+            turno:
+            0
 
-            jugador.emit(
-                "recibirCartas",
-                mano
-            );
+        };
 
-            jugador.emit(
-                "cartaCentral",
-                cartaCentral
-            );
+        salas[
+        codigo
+        ].jugadores.push({
 
-            jugador.emit(
-                "numeroJugador",
-                index + 1
-            );
+            id:
+            socket.id,
+
+            nombre:
+            nombre
 
         });
 
-        actualizarContador();
+        socket.join(
+        codigo
+        );
 
-        turnoActual = 0;
+        socket.codigoSala =
+        codigo;
 
-        jugadores[0].emit("tuTurno");
-        jugadores[1].emit("esperaTurno");
+        socket.emit(
+        "salaCreada",
+        codigo
+        );
 
-        io.emit("partidaIniciada");
+        socket.emit(
+        "esperandoJugador"
+        );
 
-    }
+        console.log(
+        "Sala creada:",
+        codigo
+        );
+
+    });
 
     socket.on(
-        "robarCarta",
-        ()=>{
+    "unirseSala",
+    (datos)=>{
 
-            if(mazo.length === 0){
-                return;
-            }
+        const codigo =
+        datos.codigo;
 
-            const carta =
-            mazo.pop();
+        const sala =
+        salas[codigo];
+
+        if(!sala){
 
             socket.emit(
-                "cartaRobada",
-                carta
+            "errorSala",
+            "Sala no existe"
             );
 
-            actualizarContador();
-
-            turnoActual =
-            turnoActual === 0
-            ? 1
-            : 0;
-
-            jugadores[
-                turnoActual
-            ]?.emit(
-                "tuTurno"
-            );
-
-            jugadores[
-                turnoActual === 0
-                ? 1
-                : 0
-            ]?.emit(
-                "esperaTurno"
-            );
+            return;
 
         }
-    );
+
+        if(
+            sala.jugadores.length >= 2
+        ){
+
+            socket.emit(
+            "errorSala",
+            "Sala llena"
+            );
+
+            return;
+
+        }
+
+        sala.jugadores.push({
+
+            id:
+            socket.id,
+
+            nombre:
+            datos.nombre
+
+        });
+
+        socket.join(
+        codigo
+        );
+
+        socket.codigoSala =
+        codigo;
+
+        iniciarPartida(
+        codigo
+        );
+
+    });
 
     socket.on(
-        "jugarCarta",
-        (datos)=>{
+    "robarCarta",
+    ()=>{
 
-            const carta =
-            datos.carta;
+        const codigo =
+        socket.codigoSala;
 
-            const cartasRestantes =
-            datos.cartasRestantes;
+        const sala =
+        salas[codigo];
 
-            if(
-                jugadores[
-                    turnoActual
-                ]?.id !== socket.id
-            ){
-                return;
-            }
-
-            if(
-                !jugadaValida(
-                    carta
-                )
-            ){
-
-                socket.emit(
-                    "movimientoInvalido"
-                );
-
-                return;
-
-            }
-
-            cartaCentral =
-            carta;
-
-            io.emit(
-                "actualizarCartaCentral",
-                cartaCentral
-            );
-
-            if(
-                cartasRestantes === 0
-            ){
-
-                socket.emit(
-                    "ganaste"
-                );
-
-                socket.broadcast.emit(
-                    "perdiste"
-                );
-
-                return;
-
-            }
-
-            turnoActual =
-            turnoActual === 0
-            ? 1
-            : 0;
-
-            jugadores[
-                turnoActual
-            ]?.emit(
-                "tuTurno"
-            );
-
-            jugadores[
-                turnoActual === 0
-                ? 1
-                : 0
-            ]?.emit(
-                "esperaTurno"
-            );
-
+        if(
+            !sala ||
+            sala.mazo.length === 0
+        ){
+            return;
         }
-    );
+
+        const carta =
+        sala.mazo.pop();
+
+        socket.emit(
+        "cartaRobada",
+        carta
+        );
+
+        io.to(codigo).emit(
+        "actualizarContador",
+        sala.mazo.length
+        );
+
+    });
 
     socket.on(
-        "disconnect",
-        ()=>{
+    "jugarCarta",
+    (datos)=>{
 
-            jugadores =
-            jugadores.filter(
-                j =>
-                j.id !== socket.id
+        const codigo =
+        socket.codigoSala;
+
+        const sala =
+        salas[codigo];
+
+        if(!sala){
+            return;
+        }
+
+        const carta =
+        datos.carta;
+
+        if(
+            !jugadaValida(
+            carta,
+            sala.cartaCentral
+            )
+        ){
+
+            socket.emit(
+            "movimientoInvalido"
             );
 
+            return;
+
         }
-    );
+
+        sala.cartaCentral =
+        carta;
+
+        io.to(codigo).emit(
+        "actualizarCartaCentral",
+        carta
+        );
+
+        if(
+            datos.cartasRestantes === 0
+        ){
+
+            socket.emit(
+            "ganaste"
+            );
+
+            socket
+            .to(codigo)
+            .emit(
+            "perdiste"
+            );
+
+            return;
+
+        }
+
+        sala.turno =
+        sala.turno === 0
+        ? 1
+        : 0;
+
+        const jugadorTurno =
+        sala.jugadores[
+        sala.turno
+        ];
+
+        io.to(
+        jugadorTurno.id
+        ).emit(
+        "tuTurno"
+        );
+
+        sala.jugadores
+        .forEach(
+        jugador=>{
+
+            if(
+            jugador.id !==
+            jugadorTurno.id
+            ){
+
+                io.to(
+                jugador.id
+                ).emit(
+                "esperaTurno"
+                );
+
+            }
+
+        });
+
+    });
+
+    socket.on(
+    "disconnect",
+    ()=>{
+
+        console.log(
+        "Desconectado:",
+        socket.id
+        );
+
+    });
 
 });
 
-const PORT =
-process.env.PORT || 3000;
+function iniciarPartida(
+codigo
+){
+
+    const sala =
+    salas[codigo];
+
+    sala.mazo =
+    crearMazo();
+
+    sala.cartaCentral =
+    sala.mazo.pop();
+
+    sala.jugadores.forEach(
+    (jugador,index)=>{
+
+        const mano =
+        sala.mazo.splice(
+        0,
+        7
+        );
+
+        io.to(
+        jugador.id
+        ).emit(
+        "recibirCartas",
+        mano
+        );
+
+        io.to(
+        jugador.id
+        ).emit(
+        "cartaCentral",
+        sala.cartaCentral
+        );
+
+    });
+
+    io.to(codigo).emit(
+    "actualizarContador",
+    sala.mazo.length
+    );
+
+    io.to(codigo).emit(
+    "iniciarJuego"
+    );
+
+    io.to(codigo).emit(
+    "partidaIniciada"
+    );
+
+    io.to(
+    sala.jugadores[0].id
+    ).emit(
+    "tuTurno"
+    );
+
+    io.to(
+    sala.jugadores[1].id
+    ).emit(
+    "esperaTurno"
+    );
+
+    console.log(
+    "Partida iniciada:",
+    codigo
+    );
+
+}
 
 http.listen(
 PORT,
 ()=>{
 
     console.log(
-        "Servidor iniciado en puerto " +
-        PORT
+    "Servidor iniciado en puerto "
+    + PORT
     );
 
 });

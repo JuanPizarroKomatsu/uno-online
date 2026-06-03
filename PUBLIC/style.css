@@ -1,44 +1,63 @@
 body{
 
-    font-family: Arial, sans-serif;
+    font-family:Arial,sans-serif;
+
     text-align:center;
+
     background:#1b5e20;
+
+    color:white;
+
     margin:20px;
 
 }
 
-h1{
+button{
 
-    color:white;
+    padding:12px;
+
+    margin:5px;
+
+    border:none;
+
+    border-radius:10px;
+
+    cursor:pointer;
+
+    font-size:18px;
 
 }
 
-h2{
+input{
 
-    color:white;
+    padding:10px;
 
-}
+    font-size:18px;
 
-h3{
-
-    color:white;
+    border-radius:10px;
 
 }
 
 #mesa{
 
     width:300px;
+
     margin:auto;
-    padding:20px;
-    border-radius:15px;
+
     background:white;
-    box-shadow:0px 4px 10px rgba(0,0,0,0.4);
+
+    color:black;
+
+    padding:20px;
+
+    border-radius:15px;
 
 }
 
 #carta-central{
 
     width:120px;
+
     height:180px;
 
     margin:auto;
@@ -56,8 +75,6 @@ h3{
     font-size:60px;
 
     font-weight:bold;
-
-    box-shadow:0px 4px 10px rgba(0,0,0,0.4);
 
 }
 
@@ -80,49 +97,5 @@ h3{
     width:90px;
 
     height:140px;
-
-    border-radius:12px;
-
-    border:2px solid black;
-
-    font-size:40px;
-
-    font-weight:bold;
-
-    cursor:pointer;
-
-    transition:0.2s;
-
-}
-
-#mano button:hover{
-
-    transform:scale(1.1);
-
-}
-
-#robar{
-
-    margin-top:20px;
-
-    padding:12px 20px;
-
-    font-size:18px;
-
-    border:none;
-
-    border-radius:10px;
-
-    cursor:pointer;
-
-    background:white;
-
-    font-weight:bold;
-
-}
-
-#robar:hover{
-
-    transform:scale(1.05);
 
 }
