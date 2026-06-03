@@ -232,12 +232,16 @@ io.on("connection",(socket)=>{
 
 });
 
+const PORT =
+process.env.PORT || 3000;
+
 http.listen(
-3000,
+PORT,
 ()=>{
 
     console.log(
-        "Servidor iniciado en puerto 3000"
+        "Servidor iniciado en puerto " +
+        PORT
     );
 
 });
